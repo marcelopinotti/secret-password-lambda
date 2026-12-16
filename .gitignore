@@ -1,0 +1,6 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# documentação local (não vai para o repositório)
+docs/
