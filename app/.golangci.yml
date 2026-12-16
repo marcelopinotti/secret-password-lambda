@@ -1,0 +1,11 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck   # nada de "x, _ :=" (seção 12 do PROJETO.md)
+    - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
