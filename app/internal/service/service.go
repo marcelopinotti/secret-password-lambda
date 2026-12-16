@@ -12,7 +12,12 @@ type Service struct {
 }
 
 func New(repo Repository) *Service {
-	return &Service{repo: repo, now: time.Now}
+	return NewWithClock(repo, time.Now)
+}
+
+// NewWithClock deixa os testes controlarem o relógio.
+func NewWithClock(repo Repository, now func() time.Time) *Service {
+	return &Service{repo: repo, now: now}
 }
 
 // Create valida o texto, gera um id aleatório e salva o segredo.
