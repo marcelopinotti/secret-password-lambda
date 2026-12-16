@@ -1,6 +1,9 @@
 package service
 
-import "time"
+import (
+	"time"
+	"unicode/utf8"
+)
 
 const (
 	MaxTextLength = 10_000
@@ -17,13 +20,12 @@ func (secret Secret) IsExpired(now time.Time) bool {
 	return !now.Before(secret.ExpiresAt)
 }
 
-// validateText confere o texto antes de criar o segredo
-
+// ValidateText confere o texto antes de criar o segredo.
 func ValidateText(text string) error {
 	if text == "" {
 		return ErrInvalid
 	}
-	if len(text) > MaxTextLength {
+	if utf8.RuneCountInString(text) > MaxTextLength {
 		return ErrInvalid
 	}
 	return nil
