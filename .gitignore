@@ -4,3 +4,6 @@
 
 # documentação local (não vai para o repositório)
 docs/
+
+.env
+volume/
