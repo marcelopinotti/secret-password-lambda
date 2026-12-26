@@ -18,7 +18,7 @@ func New(svc *service.Service) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /secrets", create(svc))
 	mux.HandleFunc("POST /secrets/{id}/reveal", reveal(svc))
-	return mux
+	return logRequests(mux)
 }
 
 func create(svc *service.Service) http.HandlerFunc {

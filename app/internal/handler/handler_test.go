@@ -1,7 +1,11 @@
 package handler_test
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -63,5 +67,94 @@ func TestErros(t *testing.T) {
 				t.Fatalf("esperava %d, veio %d %s", c.status, res.Code, res.Body)
 			}
 		})
+	}
+}
+
+// captureLog troca o logger padrão por um JSON em memória durante o teste.
+func captureLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&buf, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return &buf
+}
+
+type logLine struct {
+	Level, Method, Route, Err string
+	Status                    int
+	DurationMs                *float64 `json:"duration_ms"`
+}
+
+func parseLog(t *testing.T, log string) []logLine {
+	t.Helper()
+	var lines []logLine
+	for raw := range strings.Lines(log) {
+		var l logLine
+		if err := json.Unmarshal([]byte(raw), &l); err != nil {
+			t.Fatalf("log não é JSON: %q: %v", raw, err)
+		}
+		lines = append(lines, l)
+	}
+	return lines
+}
+
+func TestLogRegistraRequisicaoSemSegredoNemId(t *testing.T) {
+	const text = "abc-segredo" // o id só tem maiúsculas e números, então não colide
+	log := captureLog(t)
+	h := handler.New(service.New(repository.NewMemory()))
+
+	var created struct{ ID string }
+	if err := json.NewDecoder(do(h, "POST", "/secrets", `{"text":"`+text+`"}`).Body).Decode(&created); err != nil {
+		t.Fatal(err)
+	}
+	do(h, "POST", "/secrets/"+created.ID+"/reveal", "")
+	do(h, "POST", "/secrets/"+created.ID+"/reveal", "")
+	do(h, "POST", "/secrets", `{"text":"`+text) // JSON quebrado
+
+	if strings.Contains(log.String(), text) {
+		t.Errorf("o segredo vazou no log: %s", log)
+	}
+	if strings.Contains(log.String(), created.ID) {
+		t.Errorf("o id vazou no log: %s", log)
+	}
+
+	want := []struct {
+		route  string
+		status int
+	}{
+		{"POST /secrets", http.StatusCreated},
+		{"POST /secrets/{id}/reveal", http.StatusOK},
+		{"POST /secrets/{id}/reveal", http.StatusNotFound},
+		{"POST /secrets", http.StatusBadRequest},
+	}
+	lines := parseLog(t, log.String())
+	if len(lines) != len(want) {
+		t.Fatalf("esperava %d linhas, veio %d: %s", len(want), len(lines), log)
+	}
+	for i, w := range want {
+		l := lines[i]
+		if l.Method != "POST" || l.Route != w.route || l.Status != w.status || l.DurationMs == nil {
+			t.Errorf("linha %d: esperava %+v com method e duration_ms, veio %+v", i, w, l)
+		}
+	}
+}
+
+type brokenRepo struct{ *repository.Memory }
+
+func (brokenRepo) Take(context.Context, string) (service.Secret, error) {
+	return service.Secret{}, errors.New("banco fora do ar")
+}
+
+func TestLogErro500TemACausa(t *testing.T) {
+	log := captureLog(t)
+	res := do(handler.New(service.New(brokenRepo{})), "POST", "/secrets/x/reveal", "")
+
+	if res.Code != http.StatusInternalServerError || strings.Contains(res.Body.String(), "banco") {
+		t.Fatalf("esperava 500 sem a causa na resposta, veio %d %s", res.Code, res.Body)
+	}
+	lines := parseLog(t, log.String())
+	if len(lines) != 2 || lines[0].Level != "ERROR" || lines[0].Err != "banco fora do ar" || lines[1].Status != 500 {
+		t.Fatalf("esperava o erro com a causa e a requisição com 500, veio %s", log)
 	}
 }
