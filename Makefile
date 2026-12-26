@@ -1,12 +1,16 @@
 LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
-.PHONY: run test lint
+.PHONY: run test test-integration lint
 
 run:
 	cd app && go run ./cmd/local
 
 test:
 	cd app && go test -race -cover ./...
+
+# precisa do LocalStack no ar (make up)
+test-integration:
+	cd app && go test -tags=integration -race ./...
 
 lint:
 	cd app && $(LINT) run ./...

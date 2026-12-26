@@ -1,5 +1,9 @@
 version: "2"
 
+run:
+  build-tags:
+    - integration
+
 linters:
   enable:
     - errcheck   # nada de "x, _ :=" (seção 12 do PROJETO.md)
