@@ -1,0 +1,2 @@
+# LF em todo lugar: com CRLF, o Git do WSL acusa tudo como alterado e o init.sh não roda no container
+* text=auto eol=lf
