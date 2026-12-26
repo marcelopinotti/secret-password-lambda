@@ -2,6 +2,12 @@ LINT = go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 .PHONY: run test test-integration lint
 
+# precisa do LocalStack no ar (make up)
+run: export TABLE_NAME = vanish-secrets-local
+run: export AWS_ENDPOINT_URL = http://localhost:4566
+run: export AWS_REGION = us-east-1
+run: export AWS_ACCESS_KEY_ID = test
+run: export AWS_SECRET_ACCESS_KEY = test
 run:
 	cd app && go run ./cmd/local
 
