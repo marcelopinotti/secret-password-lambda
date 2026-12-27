@@ -3,11 +3,13 @@ module github.com/marcelopinotti/secret-password-lambda/app
 go 1.26
 
 require (
+	github.com/aws/aws-lambda-go v1.55.1
 	github.com/aws/aws-sdk-go-v2 v1.51.1
 	github.com/aws/aws-sdk-go-v2/config v1.34.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue v1.21.32
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.76.2
+	github.com/awslabs/aws-lambda-go-api-proxy v0.16.2
 )
 
 require (
