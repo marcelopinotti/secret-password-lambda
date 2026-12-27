@@ -43,21 +43,21 @@ TFVARS_FILE = envs/$(ENV).tfvars
 init:
 	terraform -chdir=infra init -reconfigure -backend-config="key=vanish/$(ENV).tfstate"
 
-plan: init
+plan: init build
 	terraform -chdir=infra plan -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
 
-apply: init
+apply: init build
 	terraform -chdir=infra apply -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
 
-destroy: init
+destroy: init build
 	terraform -chdir=infra destroy -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
 
 .PHONY: build clean
 
-# gera app/bootstrap e lambda.zip (o pacote que o Terraform envia para a Lambda)
+# gera app/bootstrap e infra/lambda.zip (o pacote que o Terraform envia para a Lambda)
 build:
 	cd app && GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags lambda.norpc -ldflags="-s -w" -o bootstrap ./cmd/lambda
-	zip -j lambda.zip app/bootstrap
+	zip -j infra/lambda.zip app/bootstrap
 
 clean:
-	rm -f app/bootstrap lambda.zip
+	rm -f app/bootstrap infra/lambda.zip
