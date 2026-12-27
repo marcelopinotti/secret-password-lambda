@@ -31,3 +31,23 @@ up:
 
 down:
 	docker compose down
+
+# Define 'dev' como ambiente padrão caso você rode apenas 'make plan'
+ENV ?= dev
+
+# Caminhos dos arquivos de configuração por ambiente
+TFVARS_FILE = envs/$(ENV).tfvars
+
+.PHONY: init plan apply destroy
+
+init:
+	terraform -chdir=infra init -reconfigure -backend-config="key=vanish/$(ENV).tfstate"
+
+plan: init
+	terraform -chdir=infra plan -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
+
+apply: init
+	terraform -chdir=infra apply -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
+
+destroy: init
+	terraform -chdir=infra destroy -var-file=$(TFVARS_FILE) -var="env=$(ENV)"
