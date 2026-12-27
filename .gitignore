@@ -11,3 +11,5 @@ volume/
 # configuração da IDE e material de estudo (só na máquina)
 .idea/
 lessons/
+bootstrap
+lambda.zip
