@@ -22,7 +22,5 @@ resource "aws_lambda_function" "lambda" {
       TABLE_NAME = aws_dynamodb_table.secrets.name
     }
   }
-
   depends_on = [aws_cloudwatch_log_group.lambda, aws_iam_role_policy.logs]
-
 }
