@@ -13,3 +13,6 @@ volume/
 lessons/
 bootstrap
 lambda.zip
+
+# diagramas do README: ficam na branch "assets"
+assets/
