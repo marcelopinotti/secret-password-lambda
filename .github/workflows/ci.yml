@@ -1,0 +1,37 @@
+name: CI
+
+on: pull_request
+
+permissions:
+  contents: read
+
+# um push novo cancela a execução antiga do mesmo PR
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# os nomes dos jobs são os checks obrigatórios da main: renomear aqui exige mudar lá também
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - run: make lint
+      - run: make test
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.0
+      - run: terraform fmt -check -recursive infra
+      - run: terraform -chdir=infra init -backend=false
+      # o validate calcula o hash do lambda.zip, que não vai para o Git: um arquivo vazio basta
+      - run: touch infra/lambda.zip
+      - run: terraform -chdir=infra validate
