@@ -16,3 +16,7 @@ lambda.zip
 
 # diagramas do README: ficam na branch "assets"
 assets/
+
+# arquivos do Maestro (só na máquina)
+.maestro/
+maestro*
